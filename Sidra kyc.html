@@ -1,0 +1,371 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sidra KYC Services — Book Appointment</title>
+  <!--
+    Single-file KYC booking site for Sidra KYC Services
+    - index.html contains HTML, CSS and JavaScript in one file
+    - Bookings are stored in localStorage (no server). For production, replace storage with a backend or Firebase.
+    - Admin page is protected with a simple password prompt (client-side). For real security, implement server-side auth.How to use:
+1. Save this file as `index.html` and open it in a browser.
+2. Users can submit booking requests on the Book page.
+3. Admin: click "Admin" in the nav — the password is `sidraadmin` by default (change in the script).
+4. Admin can Accept / Reject bookings. Status is stored in localStorage.
+
+-->
+
+  <style>
+    /* Simple modern styles — blue & white palette */
+    :root{--brand:#0b74d1;--muted:#f5f8fb;--danger:#e03b3b;--success:#2ea44f}
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0; color:#1b1b1b;background:var(--muted)}
+    header{background:white;box-shadow:0 2px 8px rgba(11,116,209,0.06);}
+    .container{max-width:980px;margin:0 auto;padding:24px}
+    .nav{display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,var(--brand),#56aaff);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    nav a{margin-left:16px;text-decoration:none;color:var(--brand);font-weight:600}
+    .hero{padding:32px 0;display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:center}
+    .card{background:white;border-radius:12px;padding:20px;box-shadow:0 6px 20px rgba(12,40,80,0.04)}
+    h1{margin:0 0 8px;font-size:24px}
+    p.lead{margin:0 0 12px;color:#3b556b}
+    .btn{display:inline-block;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+    .btn-primary{background:var(--brand);color:white}
+    .btn-ghost{background:transparent;border:1px solid rgba(11,116,209,0.12);color:var(--brand)}
+
+    /* Booking form */
+    form .row{display:flex;gap:12px}
+    label{display:block;font-size:13px;margin-bottom:6px;color:#3b556b}
+    input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef8;background: #fff}
+    .muted{font-size:13px;color:#6b7b8c}
+    footer{padding:18px 0;text-align:center;color:#6b7b8c}
+
+    /* Responsive */
+    @media (max-width:900px){
+      .hero{grid-template-columns:1fr;}
+      nav a{display:none}
+    }
+
+    /* Admin table */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #eef6ff;text-align:left;font-size:14px}
+    .status{padding:6px 8px;border-radius:999px;font-weight:700;font-size:12px}
+    .status.pending{background:#fff8e6;color:#b77900}
+    .status.accepted{background:#e9fbef;color:#14632a}
+    .status.rejected{background:#fff0f0;color:#a51b1b}
+
+    .controls{display:flex;gap:8px}
+    .small{padding:6px 8px;border-radius:8px;font-weight:600;font-size:13px}
+  </style></head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <div class="logo">SK</div>
+        <div>
+          <div style="font-weight:700">Sidra KYC Services</div>
+          <div style="font-size:13px;color:#6b7b8c">Physical KYC verification & appointments</div>
+        </div>
+      </div>
+      <nav>
+        <a href="#home">Home</a>
+        <a href="#book">Book Appointment</a>
+        <a href="#contact">Contact</a>
+        <a href="#admin" id="adminLink">Admin</a>
+      </nav>
+    </div>
+  </header>  <main class="container">
+    <section id="home" class="hero">
+      <div>
+        <div class="card">
+          <h1>Book a physical KYC appointment</h1>
+          <p class="lead">Sidra KYC helps individuals complete their KYC verification in-person. Choose a date and we'll confirm if our team is available.</p>
+          <p class="muted">We verify ID documents, take photos, and capture signatures — all done securely and with privacy.</p>
+          <div style="margin-top:16px">
+            <a class="btn btn-primary" href="#book">Book Now</a>
+            <a class="btn btn-ghost" href="#contact">Contact</a>
+          </div>
+        </div><div style="display:flex;gap:12px;margin-top:12px">
+      <div class="card" style="flex:1">
+        <h3 style="margin:0 0 8px">How it works</h3>
+        <ol style="margin:0;padding-left:18px;color:#3b556b">
+          <li>Fill the booking form and pick a preferred date/time.</li>
+          <li>Admin will review and confirm availability.</li>
+          <li>You'll receive confirmation and instructions by phone or WhatsApp.</li>
+        </ol>
+      </div>
+      <div class="card" style="width:220px;align-self:center">
+        <h4 style="margin:0 0 8px">Open Hours</h4>
+        <div class="muted">Mon - Fri: 9:00 AM - 5:00 PM<br>Sat: 9:00 AM - 1:00 PM<br>Sun: Closed</div>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h3 style="margin:0 0 12px">Quick booking</h3>
+      <form id="quickForm">
+        <label>Full name<input name="name" required /></label>
+        <label>Phone number<input name="phone" required placeholder="+234..." /></label>
+        <label>Preferred date & time<input type="datetime-local" name="datetime" required /></label>
+        <div style="margin-top:8px;text-align:right">
+          <button class="btn btn-primary" type="submit">Submit</button>
+        </div>
+        <div id="quickMsg" class="muted" style="margin-top:8px"></div>
+      </form>
+    </div>
+  </aside>
+</section>
+
+<section id="book" style="margin-top:22px">
+  <div class="card">
+    <h2>Booking form</h2>
+    <p class="muted">Provide accurate info so we can contact you to confirm the appointment.</p>
+    <form id="bookingForm" style="margin-top:12px">
+      <div class="row">
+        <div style="flex:1">
+          <label>Full name<input name="name" required /></label>
+        </div>
+        <div style="width:220px">
+          <label>Phone number<input name="phone" placeholder="+234..." required /></label>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Email (optional)<input name="email" type="email" /></label>
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Preferred date & time<input type="datetime-local" name="datetime" required /></label>
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Location / Notes<textarea name="notes" rows="3" placeholder="e.g., branch, town, extra instructions"></textarea></label>
+      </div>
+
+      <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between">
+        <div class="muted">We will contact you to confirm.
+        </div>
+        <div>
+          <button class="btn btn-primary" type="submit">Send Booking</button>
+        </div>
+      </div>
+    </form>
+    <div id="bookMsg" style="margin-top:10px" class="muted"></div>
+  </div>
+</section>
+
+<section id="admin" style="margin-top:22px">
+  <div class="card">
+    <h2>Admin — Manage bookings</h2>
+    <p class="muted">Protected area. Use the Admin link in the header to enter the admin view.</p>
+    <div id="adminArea" style="display:none;margin-top:12px">
+      <div style="margin-bottom:12px">
+        <button id="clearAll" class="small">Clear all bookings</button>
+      </div>
+      <div id="bookingsList"></div>
+    </div>
+    <div id="adminLocked" style="margin-top:12px">Admin is locked — click "Admin" in the header to unlock.</div>
+  </div>
+</section>
+
+<section id="contact" style="margin-top:22px">
+  <div class="card">
+    <h2>Contact</h2>
+    <p class="muted">Reach out via WhatsApp or phone for urgent help.</p>
+    <p style="margin-top:12px">Phone: <strong>+234 800 000 0000</strong></p>
+    <p>WhatsApp: <a href="https://wa.me/2348000000000" target="_blank">Chat on WhatsApp</a></p>
+    <div style="margin-top:12px">
+      <form id="contactForm">
+        <label>Your name<input name="name" required /></label>
+        <label style="margin-top:8px">Message<textarea name="message" rows="3" required></textarea></label>
+        <div style="margin-top:8px;text-align:right">
+          <button class="btn btn-primary" type="submit">Send</button>
+        </div>
+        <div id="contactMsg" class="muted" style="margin-top:8px"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+  </main>  <footer>
+    <div class="container">
+      <div style="padding:18px 12px">© Sidra KYC Services — Built with ❤️</div>
+    </div>
+  </footer>  <script>
+    /* -----------------------------
+       Simple client-side booking storage
+       - Uses localStorage key: sidra_bookings
+       - Booking object: {id, name, phone, email, datetime, notes, status, createdAt}
+       - status: pending | accepted | rejected
+       ------------------------------*/
+
+    const STORAGE_KEY = 'sidra_bookings';
+    const ADMIN_PASSWORD = 'sidraadmin'; // change this value for your deployment
+
+    function loadBookings(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){return []}
+    }
+    function saveBookings(list){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function addBooking(b){
+      const list = loadBookings();
+      list.push(b);
+      saveBookings(list);
+    }
+
+    function formatDate(d){
+      try{return new Date(d).toLocaleString();}catch(e){return d}
+    }
+
+    // Quick form
+    document.getElementById('quickForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const booking = {
+        id: 'bk_' + Date.now(),
+        name: fd.get('name').trim(),
+        phone: fd.get('phone').trim(),
+        email: null,
+        datetime: fd.get('datetime'),
+        notes: null,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      };
+      addBooking(booking);
+      document.getElementById('quickMsg').textContent = 'Booking submitted — we will contact you soon.';
+      e.target.reset();
+      refreshAdminList();
+    });
+
+    // Full booking form
+    document.getElementById('bookingForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const booking = {
+        id: 'bk_' + Date.now(),
+        name: fd.get('name').trim(),
+        phone: fd.get('phone').trim(),
+        email: fd.get('email')?.trim() || null,
+        datetime: fd.get('datetime'),
+        notes: fd.get('notes')?.trim() || null,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      };
+      addBooking(booking);
+      document.getElementById('bookMsg').textContent = 'Your booking has been submitted. You will be contacted soon to confirm.';
+      e.target.reset();
+      refreshAdminList();
+    });
+
+    // Contact form (no backend) — simulate success and clear
+    document.getElementById('contactForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      document.getElementById('contactMsg').textContent = 'Message received. We will respond on WhatsApp or phone.';
+      e.target.reset();
+    });
+
+    // Admin access handling
+    document.getElementById('adminLink').addEventListener('click', ev=>{
+      ev.preventDefault();
+      const pass = prompt('Enter admin password:');
+      if(pass === ADMIN_PASSWORD){
+        unlockAdmin();
+        location.hash = '#admin';
+        return;
+      }
+      alert('Incorrect password.');
+    });
+
+    function unlockAdmin(){
+      document.getElementById('adminArea').style.display = 'block';
+      document.getElementById('adminLocked').style.display = 'none';
+      refreshAdminList();
+    }
+
+    function refreshAdminList(){
+      const container = document.getElementById('bookingsList');
+      if(!container) return;
+      const list = loadBookings().sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+      if(list.length === 0){
+        container.innerHTML = '<div class="muted">No bookings yet.</div>';
+        return;
+      }
+      let html = '<table><thead><tr><th>When</th><th>Customer</th><th>Preferred</th><th>Notes</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+      list.forEach(b=>{
+        html += `<tr data-id="${b.id}">`;
+        html += `<td>${formatDate(b.createdAt)}</td>`;
+        html += `<td><strong>${escapeHtml(b.name)}</strong><div class="muted">${escapeHtml(b.phone)}${b.email?('<br>'+escapeHtml(b.email)):''}</div></td>`;
+        html += `<td>${formatDate(b.datetime)}</td>`;
+        html += `<td>${escapeHtml(b.notes || '—')}</td>`;
+        html += `<td><span class="status ${b.status}">${b.status}</span></td>`;
+        html += `<td class="controls">`;
+        if(b.status !== 'accepted') html += `<button class="small" onclick="changeStatus('${b.id}','accepted')">Accept</button>`;
+        if(b.status !== 'rejected') html += `<button class="small" onclick="changeStatus('${b.id}','rejected')">Reject</button>`;
+        html += ` <button class="small" onclick="contactUser('${escapeJs(b.phone||'')}', '${escapeJs(b.name||'')}')">Contact</button>`;
+        html += `</td>`;
+        html += `</tr>`;
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    // Helper to escape HTML for simple safety in this file
+    function escapeHtml(s){
+      if(!s) return '';
+      return (''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function escapeJs(s){
+      if(!s) return '';
+      return (''+s).replace(/'/g,"\\'").replace(/"/g,'\\"');
+    }
+
+    // Change status for a specific booking
+    function changeStatus(id, status){
+      const list = loadBookings();
+      const idx = list.findIndex(x=>x.id === id);
+      if(idx === -1) return alert('Booking not found');
+      list[idx].status = status;
+      saveBookings(list);
+      refreshAdminList();
+      alert('Booking ' + status);
+    }
+
+    // Contact user action — opens WhatsApp with prefilled message
+    function contactUser(phone, name){
+      const clean = phone.replace(/[^0-9+]/g,'');
+      const msg = encodeURIComponent(`Hello ${name || ''}, this is Sidra KYC. We are contacting about your booking. Please confirm.`);
+      // If phone doesn't include country code, admin should edit it
+      const url = `https://wa.me/${clean.replace(/^[+]/,'')}?text=${msg}`;
+      window.open(url, '_blank');
+    }
+
+    // Clear all bookings (admin)
+    document.getElementById('clearAll').addEventListener('click', ()=>{
+      if(!confirm('Clear all bookings? This cannot be undone.')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      refreshAdminList();
+    });
+
+    // Initialize admin list if already unlocked
+    if(location.hash === '#admin'){
+      // don't auto-open password dialog when loaded via file:// — let user click Admin to enter password
+      // But if you want to auto-open prompt, uncomment next line:
+      // document.getElementById('adminLink').click();
+    }
+
+    // Refresh UI if bookings change in other tabs
+    window.addEventListener('storage', e=>{ if(e.key === STORAGE_KEY) refreshAdminList(); });
+
+    // Initial render for admin area (hidden by default)
+    refreshAdminList();
+  </script></body>
+</html>
